@@ -1,0 +1,28 @@
+JALE Windows Masaüstü v8.8 - Otomatik İnternet Araştırması ve Canlı Nöbetçi Eczane Sorgusu
+==========================================================================================
+
+1. Akıllı Otomatik İnternet Araştırması (core/brain.py, config.json)
+   - `config.json` -> `ai_hub.auto_web_search: true` ayarı eklendi.
+   - Artık "internette ara" demenize gerek kalmadan sorduğunuz güncel, yerel ve
+     bilgi gerektiren sorular ("bugün bigadiçte nöbetçi eczane hangisi", "dolar kaç tl",
+     "fenerbahçe maçı ne zaman", "nerede", "kimdir", "nedir", "?" ile biten sorular vb.)
+     otomatik olarak internetten araştırılıp yanıtlanır.
+   - Selamlama ve günlük sohbet ifadeleri ("merhaba", "nasılsın", "teşekkürler" vb.)
+     gereksiz web araması yapmadan doğrudan yanıtlanır.
+
+2. Canlı Nöbetçi Eczane Motoru (core/tools.py)
+   - `search_nobetci_eczane()` eklendi: Türkiye'deki 81 il ve ilçeler (Bigadiç -> Balıkesir
+     dahil) için `eczaneler.gen.tr` üzerinden günün nöbetçi eczane adı, adresi ve telefon
+     numarası canlı olarak çekilir ve yerel modelin bilgi uydurmasına izin vermeden
+     doğrudan eksiksiz sunulur.
+
+3. Çok Katmanlı Yedekli Web Arama Altyapısı (core/tools.py)
+   - `web_search()` artık 4 katmanlı çalışır:
+     1) `ddgs` / `duckduckgo_search` (kuruluysa)
+     2) Ek kütüphane gerektirmeyen DuckDuckGo HTML araması (`_ddg_html_search`)
+     3) Güncel olaylar için Google News TR RSS (`_google_news_rss_search`)
+     4) Türkçe Wikipedia REST API
+
+4. Regresyon Testleri (tests/test_v88_auto_web_search.py)
+   - Bigadiç nöbetçi eczane tespiti, HTML ayrıştırma, otomatik web arama tetikleyici ve
+     uçtan uca `JaleBrain.process()` testleri eklendi.

@@ -1,0 +1,19 @@
+JALE Windows Masaüstü v8.2 - Geliştirilmiş 3D Holografik Dünya + Mark II HUD
+=============================================================================
+
+1. Geliştirilmiş 3D Holografik Dünya Görseli (ui/hud.html)
+   - JALE'nin sevilen 3D dönen Dünya küresi, Jarvis Mark II 3 sütunlu HUD tasarımının
+     merkezine geri getirildi ve görsel olarak zenginleştirildi.
+   - Daha yüksek çözünürlüklü kıta nokta bulutu (Avrupa, Anadolu, Asya, Afrika,
+     Kuzey/Güney Amerika, Avustralya, Grönland, Japonya, Britanya, Madagaskar).
+   - 3D enlem + boylam tel kafesi ve atmosferik Fresnel kenar parıltısı.
+   - Türkiye (Balıkesir) üzerinde canlı nabız işaretçisi, küresel veri bağlantı yayları
+     ve yörüngede dönen uydular.
+   - Konuşma ritmine duyarlı 3 katmanlı 3D ses dalgaları ve 72 çubuklu dairesel
+     spektrum ekolayzer korundu.
+   - Fare ile sürükleyerek 3D Dünya'yı serbestçe döndürme desteği eklendi.
+
+2. Korunan v8.1 & v8.0 Özellikleri
+   - Dinlemeyi Durdur / Devam Ettir ve Analizi Durdur / Devam Ettir düğmeleri.
+   - Sabah Panosu ("Merhaba Emir Bey, nasıl yardımcı olabilirim"), Haber Merkezi,
+     Bekçi Güvenlik Analizi, Ultron Gözü Canlı Radar, Toplantı & Kitaplık modülleri.

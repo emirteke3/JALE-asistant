@@ -1,0 +1,143 @@
+{
+    "assistant_name": "JALE",
+    "user_title": "Emir Bey",
+    "wake_reply": "Efendim, Emir Bey?",
+    "welcome_text": "Merhaba Emir Bey. Sistemler aktif, emrinizdeyim.",
+    "wake_words": [
+        "jale",
+        "hey jale",
+        "alo jale",
+        "cale",
+        "yale",
+        "hale",
+        "lale",
+        "şale",
+        "çale"
+    ],
+    "ollama": {
+        "base_url": "http://127.0.0.1:11434",
+        "model": "qwen2.5:3b",
+        "fallback_models": [
+            "llama3.2:3b",
+            "gemma2:2b",
+            "qwen2.5:1.5b",
+            "llama3.2:1b",
+            "qwen3:4b",
+            "mistral"
+        ],
+        "num_ctx": 2048,
+        "temperature": 0.5,
+        "disable_thinking": true,
+        "keep_alive": -1,
+        "num_predict": 256,
+        "request_timeout": 60,
+        "stream_chunk_timeout": 30,
+        "auto_switch_fast_model": true,
+        "retry_on_timeout": true
+    },
+    "voice_out": {
+        "prefer_online_edge_tts": true,
+        "edge_voice": "tr-TR-EmelNeural",
+        "edge_rate": "+5%",
+        "edge_pitch": "+0Hz",
+        "offline_rate": 175,
+        "offline_volume": 1.0,
+        "preferred_female_keywords": [
+            "emel",
+            "yelda",
+            "seda",
+            "filiz",
+            "ayse",
+            "zira",
+            "helena",
+            "female",
+            "kadın"
+        ],
+        "edge_timeout": 8
+    },
+    "voice_in": {
+        "vosk_model_path": "model",
+        "sample_rate": 16000,
+        "input_device": null,
+        "debug_heard": true,
+        "use_google_stt_when_online": true,
+        "silence_threshold": 0.015,
+        "silence_duration": 1.05,
+        "max_command_seconds": 12,
+        "google_stt_timeout": 5
+    },
+    "hud": {
+        "host": "127.0.0.1",
+        "port": 8765,
+        "start_minimized_to_tray": false,
+        "auto_show_on_wake": true,
+        "window_width": 1280,
+        "window_height": 760,
+        "window_x": 100,
+        "window_y": 80,
+        "maximized": false,
+        "fullscreen": false,
+        "resizable": true,
+        "remember_window_bounds": true,
+        "trusted_origins": [
+            "http://localhost:8080",
+            "http://127.0.0.1:8080"
+        ]
+    },
+    "documents_dir": "JALE_Dokumanlar",
+    "v8_modules": {
+        "city": "Balıkesir",
+        "latitude": 39.3917,
+        "longitude": 28.1317,
+        "briefing_opening": "Merhaba Emir Bey, nasıl yardımcı olabilirim",
+        "default_news_category": "gundem",
+        "http_timeout": 6,
+        "news_cache_ttl": 600,
+        "district": "Bigadiç",
+        "pharmacy_cache_ttl": 1800,
+        "pharmacy_source_url": "https://www.eczaneler.gen.tr"
+    },
+    "ai_hub": {
+        "enabled": true,
+        "prefer_online_for_research": true,
+        "prefer_online_for_code": true,
+        "multi_ai_research": true,
+        "timeout_sec": 22,
+        "scan_cache_ttl": 60,
+        "gemini_model": "gemini-2.5-flash",
+        "deepseek_model": "deepseek-chat",
+        "openai_model": "gpt-4o-mini",
+        "anthropic_model": "claude-3-5-haiku-latest",
+        "gemini_api_key": "",
+        "deepseek_api_key": "",
+        "openai_api_key": "",
+        "anthropic_api_key": "",
+        "openrouter_api_key": "",
+        "groq_api_key": "",
+        "local_servers": [
+            {
+                "name": "lmstudio",
+                "label": "LM Studio",
+                "base_url": "http://127.0.0.1:1234"
+            },
+            {
+                "name": "jan",
+                "label": "Jan AI",
+                "base_url": "http://127.0.0.1:1337"
+            },
+            {
+                "name": "localai",
+                "label": "LocalAI / llama.cpp",
+                "base_url": "http://127.0.0.1:8080"
+            }
+        ],
+        "auto_web_search": true
+    },
+    "mobile_sync": {
+        "enabled": true,
+        "bind_host": "0.0.0.0",
+        "port": 8766,
+        "pair_code": "JALE-9026",
+        "allow_clipboard_sync": true
+    }
+}

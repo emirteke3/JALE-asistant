@@ -1,0 +1,22 @@
+JALE v7.4 - DEGISIKLIKLER (hata denetimi ve kararlilik surumu)
+
+ONEMLI HATA DUZELTMELERI
+- PDF olusturma uyumlulugu: fpdf2 yaninda eski fpdf (1.7.x) surumu kurulu ortamlarda da
+  Turkce yazi tipi (uni=True) ve multi_cell uyumlulugu saglandi; fpdf2 eksikse metin belgesine
+  dusuldugu kullaniciya acikca bildiriliyor.
+- Turkce buyuk I/İ eslesmesi: core/tools.py ve core/desktop_manager.py icinde casefold() yerine
+  Turkce duyarli tr_lower() kullanildi ('Indirilenler', 'Internet' gibi komutlar artik dogru eslesir).
+- Uyanma (wake-word) mikrofon kilidi: _on_wake() icinde konusma sirasinda hata olursa mikrofonun
+  kilitli kalmasi engellendi (try/finally) ve mic_muted durumu korunuyor.
+- Acilis konusmasi kilitlenmesi: _welcome() artik _cmd_lock ile senkronize calisiyor; acilista
+  KONUS dugmesiyle cakisma onlendi.
+- auto_show_on_wake ayari: config.json > hud.auto_show_on_wake = false ayari artik uygulanir.
+- Tepsiden HUD acma yedegi: pywebview/WebView2 yokken tarayici yedek modunda tepsideki
+  'JALE 3D HUD Goster' secenegi artik tarayici uygulama penceresini acar.
+- Windows tarayici yollari: Edge/Chrome PATH'te olmasa bile Program Files ve LocalAppData
+  altindaki tam yollardan cercevesiz --app penceresiyle baslatilir.
+- Bozuk config.json korumasi: config.json eksik veya bozuksa uygulama cokmek yerine guvenli
+  varsayilan ayarlarla acilir ve hatayi jale.log dosyasina yazar.
+- Wikipedia arama ozeti: HTML etiketleri ve &quot;/&amp; gibi HTML karakter kodlari temizlenir.
+- tests/__init__.py eklendi: 'python -m unittest discover -s tests -t .' dogrudan calisir.
+- 5 yeni regresyon testi eklendi (toplam 73 test).

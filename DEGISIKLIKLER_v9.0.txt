@@ -1,0 +1,32 @@
+JALE Windows Masaüstü v9.0 - Android Senkronizasyon ve Otomatik APK Derleme
+===========================================================================
+
+1. Token Korumalı Wi-Fi LAN Senkronizasyon Köprüsü (core/mobile_sync.py)
+   - Ana masaüstü HUD sunucusu (127.0.0.1) loopback güvenliğini korurken,
+     aynı Wi-Fi ağındaki Android cihazlar için ayrı bir `MobileSyncServer` (port 8766)
+     eklendi.
+   - Tüm veri ve komut uç noktaları `X-JALE-Token` eşleştirme kodu ile korunur.
+   - Desteklenen uç noktalar:
+     * GET  /api/mobile/ping      (Bağlantı testi)
+     * GET  /api/mobile/state     (Canlı durum, telemetri, sohbet akışı)
+     * GET  /api/mobile/pharmacy  (eczaneler.gen.tr canlı nöbetçi eczaneler)
+     * GET  /api/mobile/news      (Haber Merkezi)
+     * GET  /api/mobile/radar     (Ultron Gözü canlı radar)
+     * GET/POST /api/mobile/clipboard (PC <-> Android çift yönlü pano senkronizasyonu)
+     * POST /api/mobile/command   (Android'den PC'ye komut gönderme)
+     * POST /api/mobile/action    (Mikrofon dinleme / iptal kontrolleri)
+
+2. Masaüstü HUD Android Eşleştirme Kartı (ui/hud.html, ui/hud_server.py)
+   - Sağ sütunun en altına "Android Senkronizasyon" kartı eklendi:
+     Yerel IP adresi, eşleştirme kodu, bağlı cihaz sayısı ve "Yeni Kod" yenileme düğmesi.
+
+3. Flutter Android Uygulaması (android_app/) ve GitHub APK Derleyici (.github/workflows/build-apk.yml)
+   - JALE MARK II koyu temalı 4 sekmeli Flutter uygulaması (Komut, Eczane, Pano, Radar).
+   - GitHub Actions üzerinden tek tıkla release/debug `.apk` üreten `build-apk.yml` eklendi
+     (Android 9+ yerel Wi-Fi bağlantısı için `INTERNET` ve `usesCleartextTraffic` izinlerini
+     otomatik ekler).
+
+4. Testler ve Paketleme (tests/test_v90_mobile_sync_and_android.py, JALE.spec)
+   - `core.mobile_sync` PyInstaller `hiddenimports` listesine eklendi.
+   - Mobil senkronizasyon, token doğrulama, pano aktarımı ve Android proje dosyaları
+     için uçtan uca birim testleri eklendi.

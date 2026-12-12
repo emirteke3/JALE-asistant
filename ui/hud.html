@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JALE // MARK II HUD v9.0</title>
+<style>
+  :root {
+    --bg: #01060d;
+    --panel: rgba(6, 17, 29, 0.72);
+    --panel-hi: rgba(10, 26, 44, 0.84);
+    --m2: #3fb8ff;
+    --m2-hi: #c8f1ff;
+    --m2-dim: rgba(63, 184, 255, 0.28);
+    --m2-faint: rgba(63, 184, 255, 0.10);
+    --m2-ok: #5dffb0;
+    --m2-warn: #ffb547;
+    --m2-bad: #ff5d5d;
+    --text: #cdefff;
+    --muted: #7ea3bc;
+    --mono: 'Consolas', 'Cascadia Mono', ui-monospace, monospace;
+    --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); overflow: hidden; user-select: none;
+  }
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(63, 184, 255, 0.14), transparent 52%),
+      radial-gradient(circle at 15% 15%, rgba(63, 184, 255, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(93, 255, 176, 0.06), transparent 40%),
+      #01060d;
+  }
+  .backdrop::after {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(63, 184, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(63, 184, 255, 0.08) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(circle at 50% 50%, black 35%, transparent 92%);
+  }
+  .mk2 {
+    position: relative; z-index: 1; width: 100%; height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(270px, 23vw) minmax(0, 1fr) minmax(280px, 24vw);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top top top' 'left center right' 'dock dock dock';
+    gap: 10px 14px; padding: 10px 14px;
+  }
+  .hud-card {
+    background: var(--panel); border: 1px solid var(--m2-dim); border-radius: 8px;
+    padding: 10px 12px; position: relative; backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 18px rgba(63, 184, 255, 0.06), 0 0 20px rgba(0, 0, 0, 0.45);
+  }
+  .hud-card::before, .hud-card::after {
+    content: ""; position: absolute; width: 10px; height: 10px;
+    border-color: var(--m2); border-style: solid; pointer-events: none;
+  }
+  .hud-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-radius: 6px 0 0 0; }
+  .hud-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 6px 0; }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-bottom: 1px solid var(--m2-faint); padding-bottom: 6px; margin-bottom: 8px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--m2-hi);
+  }
+  .card-head .mini-btn {
+    background: rgba(63, 184, 255, 0.12); border: 1px solid var(--m2-dim);
+    color: var(--m2-hi); font-family: var(--mono); font-size: 10px;
+    padding: 2px 7px; border-radius: 4px; cursor: pointer; transition: 0.15s;
+  }
+  .card-head .mini-btn:hover { background: rgba(63, 184, 255, 0.28); }
+  .top-bar {
+    grid-area: top; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 14px; background: var(--panel-hi);
+    border: 1px solid var(--m2-dim); border-radius: 8px;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 12px; }
+  .brand-title {
+    font-family: var(--mono); font-size: 15px; font-weight: 700;
+    letter-spacing: 0.16em; color: var(--m2-hi);
+    text-shadow: 0 0 12px rgba(63, 184, 255, 0.65);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 999px; border: 1px solid var(--m2-dim);
+    background: rgba(63, 184, 255, 0.1); font-family: var(--mono);
+    font-size: 11px; color: var(--m2-hi);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--m2); box-shadow: 0 0 8px var(--m2); }
+  .dot.ok { background: var(--m2-ok); box-shadow: 0 0 8px var(--m2-ok); }
+  .dot.warn { background: var(--m2-warn); box-shadow: 0 0 8px var(--m2-warn); }
+  .dot.bad { background: var(--m2-bad); box-shadow: 0 0 8px var(--m2-bad); }
+  .top-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+    border-radius: 6px; border: 1px solid var(--m2-dim);
+    background: rgba(63, 184, 255, 0.12); color: var(--m2-hi);
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.05em; cursor: pointer; transition: all 0.18s ease;
+  }
+  .ctrl-btn:hover { background: rgba(63, 184, 255, 0.24); border-color: var(--m2); }
+  .ctrl-btn.active-ok { border-color: rgba(93, 255, 176, 0.55); background: rgba(93, 255, 176, 0.12); color: #baffde; }
+  .ctrl-btn.paused-warn { border-color: rgba(255, 181, 71, 0.75); background: rgba(255, 181, 71, 0.18); color: #ffe0ad; }
+  .ctrl-btn.paused-bad { border-color: rgba(255, 93, 93, 0.75); background: rgba(255, 93, 93, 0.18); color: #ffc7c7; }
+  .clock-box { font-family: var(--mono); font-size: 13px; color: var(--m2-hi); letter-spacing: 0.08em; min-width: 72px; text-align: right; }
+  .col-left { grid-area: left; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+  .col-center { grid-area: center; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .col-right { grid-area: right; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+  .metric-row { margin-bottom: 7px; }
+  .metric-label { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text); margin-bottom: 3px; }
+  .bar-track { width: 100%; height: 6px; background: rgba(63, 184, 255, 0.12); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--m2), var(--m2-ok)); box-shadow: 0 0 8px var(--m2); transition: width 0.4s ease; }
+  .paused-banner {
+    display: none; margin-bottom: 8px; padding: 5px 8px; border-radius: 5px;
+    border: 1px solid rgba(255, 181, 71, 0.65); background: rgba(255, 181, 71, 0.15);
+    color: #ffe0ad; font-family: var(--mono); font-size: 11px; text-align: center;
+  }
+  .paused-banner.show { display: block; }
+  .pharmacy-card { margin-top: auto; }
+  .pharmacy-loc { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 6px; }
+  .pharmacy-list { display: flex; flex-direction: column; gap: 6px; max-height: 155px; overflow-y: auto; padding-right: 2px; user-select: text; }
+  .pharmacy-item { padding: 6px 8px; border-radius: 6px; background: rgba(63, 184, 255, 0.06); border-left: 2px solid var(--m2-bad); font-size: 11.5px; line-height: 1.35; }
+  .pharmacy-name { font-weight: 600; color: var(--m2-hi); }
+  .pharmacy-meta { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .pharmacy-phone { font-family: var(--mono); font-size: 10.5px; color: var(--m2-ok); margin-top: 2px; }
+  .pharmacy-source { font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 5px; opacity: 0.85; }
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+  .kv-box { background: rgba(63, 184, 255, 0.07); border: 1px solid var(--m2-faint); border-radius: 6px; padding: 6px 8px; }
+  .kv-k { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .kv-v { font-size: 13px; font-weight: 600; color: var(--m2-hi); margin-top: 2px; }
+  .core-stage {
+    flex: 1 1 54%; min-height: 250px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; position: relative;
+  }
+  #hud-core-canvas { width: 100%; height: 100%; max-width: 540px; max-height: 410px; display: block; cursor: grab; }
+  #hud-core-canvas:active { cursor: grabbing; }
+  .core-subtitle {
+    margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--m2-hi);
+    text-align: center; min-height: 18px; max-width: 92%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .log-card { flex: 1 1 42%; min-height: 140px; display: flex; flex-direction: column; }
+  .log-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; user-select: text; }
+  .log-item { font-size: 12.5px; line-height: 1.4; padding: 6px 8px; border-radius: 6px; border-left: 2px solid var(--m2); background: rgba(63, 184, 255, 0.06); }
+  .log-item.USER { border-left-color: var(--m2-ok); background: rgba(93, 255, 176, 0.07); }
+  .log-item.SYSTEM { border-left-color: var(--m2-warn); background: rgba(255, 181, 71, 0.06); font-family: var(--mono); font-size: 11px; color: #dbeeff; }
+  .log-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .tabs { display: flex; gap: 5px; margin-bottom: 7px; flex-wrap: wrap; }
+  .tab-btn { padding: 3px 8px; border-radius: 4px; border: 1px solid var(--m2-dim); background: transparent; color: var(--muted); font-family: var(--mono); font-size: 10px; cursor: pointer; }
+  .tab-btn.active { background: rgba(63, 184, 255, 0.22); color: var(--m2-hi); border-color: var(--m2); }
+  .news-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; }
+  .news-item { font-size: 12px; line-height: 1.35; padding-bottom: 5px; border-bottom: 1px solid var(--m2-faint); }
+  .news-src { font-family: var(--mono); font-size: 10px; color: var(--m2); }
+  .bekci-row { display: flex; gap: 6px; }
+  .hud-input {
+    flex: 1; background: rgba(2, 10, 20, 0.85); border: 1px solid var(--m2-dim);
+    border-radius: 5px; padding: 6px 9px; color: var(--m2-hi);
+    font-family: var(--sans); font-size: 12px; outline: none;
+  }
+  .hud-input:focus { border-color: var(--m2); box-shadow: 0 0 8px rgba(63, 184, 255, 0.35); }
+  .bekci-result {
+    margin-top: 7px; font-size: 11.5px; line-height: 1.4; padding: 6px 8px;
+    border-radius: 5px; background: rgba(63, 184, 255, 0.06);
+    border: 1px solid var(--m2-faint); min-height: 36px; user-select: text;
+  }
+  .dock {
+    grid-area: dock; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: var(--panel-hi); border: 1px solid var(--m2-dim); border-radius: 8px;
+  }
+  .dock-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: rgba(63, 184, 255, 0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 1020px) {
+    .mk2 { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto auto; grid-template-areas: 'top' 'center' 'left' 'right' 'dock'; overflow-y: auto; }
+    html, body { overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<div class="mk2">
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand-title">JALE // MARK II</div>
+      <span class="pill"><span class="dot" id="state-dot"></span><span id="state-label">IDLE</span></span>
+      <span class="pill" id="model-pill">MODEL: qwen2.5:3b</span>
+      <span class="pill" id="voice-pill">SES: HAZIR</span>
+    </div>
+    <div class="top-controls">
+      <button id="btn-listen-toggle" class="ctrl-btn active-ok" title="Mikrofon dinlemesini durdur veya devam ettir">
+        <span class="dot ok" id="listen-dot"></span>
+        <span id="listen-btn-text">Dinlemeyi Durdur</span>
+      </button>
+      <button id="btn-analysis-toggle" class="ctrl-btn active-ok" title="Sistem ve komut analizini durdur veya devam ettir">
+        <span class="dot ok" id="analysis-dot"></span>
+        <span id="analysis-btn-text">Analizi Durdur</span>
+      </button>
+      <button id="btn-listen-now" class="ctrl-btn" title="Hemen tek seferlik sesli komut dinle">Şimdi Dinle</button>
+      <button id="btn-briefing" class="ctrl-btn" title="Tam sesli brifing başlat">Brifing</button>
+      <button id="btn-ai-scan" class="ctrl-btn" title="Bilgisayardaki ve çevrimiçi yapay zekaları tara">AI Tara</button>
+      <button id="btn-cancel-cmd" class="ctrl-btn" title="Devam eden yanıtı veya konuşmayı durdur">Durdur</button>
+      <div class="clock-box" id="top-clock">--:--:--</div>
+    </div>
+  </header>
+
+  <aside class="col-left">
+    <section class="hud-card">
+      <div class="card-head">
+        <span>Sistem &amp; Canlı Analiz</span>
+        <span id="analysis-badge" style="color:var(--m2-ok)">AKTİF</span>
+      </div>
+      <div id="analysis-paused-banner" class="paused-banner">
+        ANALİZ DURAKLATILDI — Devam etmek için "Analizi Devam Ettir" düğmesine basın.
+      </div>
+      <div class="metric-row"><div class="metric-label"><span>CPU</span><span id="m-cpu">0%</span></div><div class="bar-track"><div class="bar-fill" id="b-cpu"></div></div></div>
+      <div class="metric-row"><div class="metric-label"><span>RAM</span><span id="m-ram">0%</span></div><div class="bar-track"><div class="bar-fill" id="b-ram"></div></div></div>
+      <div class="metric-row"><div class="metric-label"><span>DİSK</span><span id="m-disk">0%</span></div><div class="bar-track"><div class="bar-fill" id="b-disk"></div></div></div>
+      <div class="metric-row" style="margin-bottom:0"><div class="metric-label"><span>GPU</span><span id="m-gpu">--</span></div><div class="bar-track"><div class="bar-fill" id="b-gpu"></div></div></div>
+    </section>
+
+    <section class="hud-card">
+      <div class="card-head"><span>Sabah Panosu · Hava &amp; Kur</span><button class="mini-btn" id="btn-refresh-briefing">Yenile</button></div>
+      <div class="kv-grid">
+        <div class="kv-box"><div class="kv-k">Hava Durumu</div><div class="kv-v" id="w-val">Yükleniyor...</div></div>
+        <div class="kv-box"><div class="kv-k">USD / TL</div><div class="kv-v" id="usd-val">--</div></div>
+        <div class="kv-box"><div class="kv-k">EUR / TL</div><div class="kv-v" id="eur-val">--</div></div>
+        <div class="kv-box"><div class="kv-k">GBP / TL</div><div class="kv-v" id="gbp-val">--</div></div>
+      </div>
+    </section>
+
+    <section class="hud-card">
+      <div class="card-head"><span>Ultron Gözü · Canlı Radar</span><button class="mini-btn" id="btn-refresh-radar">Tara</button></div>
+      <div style="font-size:12px;line-height:1.45">
+        <div><span style="color:var(--m2)">Deprem (TR):</span> <span id="r-eq">Bekleniyor...</span></div>
+        <div><span style="color:var(--m2)">Hava Sahası:</span> <span id="r-fl">Bekleniyor...</span></div>
+        <div><span style="color:var(--m2)">Bekçi Siber:</span> <span id="r-cyb">0 tarama</span></div>
+      </div>
+    </section>
+    <section class="hud-card pharmacy-card" id="jale-pharmacy-panel">
+      <div class="card-head">
+        <span style="color:var(--m2-bad)">➕ Nöbetçi Eczaneler</span>
+        <button class="mini-btn" id="btn-refresh-pharmacy">Yenile</button>
+      </div>
+      <div class="pharmacy-loc">
+        <span id="pharmacy-loc">Konum algılanıyor...</span>
+        <span id="pharmacy-time">--:--</span>
+      </div>
+      <div class="pharmacy-list" id="pharmacy-list">
+        <div class="pharmacy-meta">Nöbetçi eczaneler yükleniyor...</div>
+      </div>
+      <div class="pharmacy-source" id="pharmacy-source">Kaynak: eczaneler.gen.tr</div>
+    </section>
+  </aside>
+
+  <main class="col-center">
+    <section class="hud-card core-stage">
+      <canvas id="hud-core-canvas"></canvas>
+      <div class="core-subtitle" id="core-subtitle">Sistemler hazır. "JALE" diyerek veya aşağıdan yazarak komut verin.</div>
+    </section>
+    <section class="hud-card log-card">
+      <div class="card-head"><span>İletişim &amp; Komut Akışı</span><span style="color:var(--muted)" id="log-count">0 kayıt</span></div>
+      <div class="log-list" id="log-list"></div>
+    </section>
+  </main>
+
+  <aside class="col-right">
+    <section class="hud-card">
+      <div class="card-head"><span>Haber Merkezi</span><button class="mini-btn" id="btn-refresh-news">Yenile</button></div>
+      <div class="tabs" id="news-tabs">
+        <button class="tab-btn active" data-cat="gundem">Gündem</button>
+        <button class="tab-btn" data-cat="ekonomi">Ekonomi</button>
+        <button class="tab-btn" data-cat="teknoloji">Teknoloji</button>
+        <button class="tab-btn" data-cat="spor">Spor</button>
+      </div>
+      <div class="news-list" id="news-list"><div class="news-item">Haberler yükleniyor...</div></div>
+    </section>
+
+    <section class="hud-card">
+      <div class="card-head"><span>Bekçi · Link / SMS Analizi</span></div>
+      <div class="bekci-row">
+        <input id="bekci-input" class="hud-input" type="text" placeholder="Şüpheli link veya SMS yapıştırın..." />
+        <button class="ctrl-btn" id="btn-bekci-scan" style="padding:5px 10px">Analiz Et</button>
+      </div>
+      <div class="bekci-result" id="bekci-result">Bir bağlantı veya mesaj girerek 0–100 güvenlik risk puanı alabilirsiniz.</div>
+    </section>
+
+    <section class="hud-card">
+      <div class="card-head">
+        <span>Toplantı &amp; Kitaplık</span>
+        <div style="display:flex;gap:4px">
+          <button class="mini-btn" id="btn-mt-start">Başlat</button>
+          <button class="mini-btn" id="btn-mt-end">Tutanak</button>
+        </div>
+      </div>
+      <div style="font-size:12px;margin-bottom:6px;color:var(--m2-hi)" id="mt-status">Aktif toplantı yok.</div>
+      <div class="bekci-row">
+        <input id="mt-note-input" class="hud-input" type="text" placeholder="Toplantı notu veya kitap adı..." />
+        <button class="mini-btn" id="btn-mt-note" style="padding:5px 8px">Not</button>
+        <button class="mini-btn" id="btn-lib-add" style="padding:5px 8px">Kitap</button>
+      </div>
+    </section>
+  
+    <section class="hud-card" id="jale-mobile-sync-card">
+      <div class="card-head">
+        <span>📱 Android Senkronizasyon</span>
+        <button class="mini-btn" id="btn-mobile-regen">Yeni Kod</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:11px;line-height:1.5">
+        <div><span style="color:var(--muted)">Adres:</span> <span id="mob-url" style="color:var(--m2-hi);user-select:text">--</span></div>
+        <div><span style="color:var(--muted)">Kod:</span> <strong id="mob-code" style="color:var(--m2-ok);user-select:text">--</strong> · <span id="mob-status" style="color:var(--m2)">Hazır</span></div>
+      </div>
+    </section>
+</aside>
+
+  <footer class="dock">
+    <input id="cmd-input" class="hud-input" type="text" placeholder="JALE'ye komut yazın (örn: Aydınlat beni, Ekonomi haberleri, Son depremler)..." />
+    <button id="btn-send" class="ctrl-btn">Gönder</button>
+    <div class="dock-quick">
+      <button class="ctrl-btn" data-cmd="Aydınlat beni">Brifing Ver</button>
+      <button class="ctrl-btn" data-cmd="Haber bülteni">Haberler</button>
+      <button class="ctrl-btn" data-cmd="Son depremler">Depremler</button>
+      <button class="ctrl-btn" data-cmd="Bilgisayarı analiz et">PC Analizi</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const appState = { state: "IDLE", audioLevel: 0, micMuted: false, analysisPaused: false, partial: "", newsCat: "gundem" };
+  function updateClock() {
+    const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+    document.getElementById("top-clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  // === JALE v8.2 GELİŞTİRİLMİŞ 3D HOLOGRAFİK DÜNYA + SES DALGASI + SPEKTRUM MOTORU ===
+  const canvas = document.getElementById("hud-core-canvas");
+  const ctx = canvas.getContext("2d");
+  const COMPASS = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"];
+
+  let W = 420, H = 340, dpr = 1;
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(280, Math.floor(rect.width || 420));
+    H = Math.max(240, Math.floor(rect.height || 340));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // Etkileşimli sürükleyerek döndürme
+  let rotY = -0.58; // Başlangıçta Türkiye / Avrupa merkezli
+  let rotX = 0.28;
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener("pointerup", () => { dragging = false; });
+  window.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX = Math.max(-0.9, Math.min(0.9, rotX + (e.clientY - lastY) * 0.006));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  // Daha detaylı kıta maskesi (Avrupa, Anadolu, Asya, Afrika, Kuzey/Güney Amerika, Avustralya, Grönland, Japonya, İngiltere, Madagaskar)
+  function isLand(lat, lon) {
+    // Türkiye & Anadolu
+    if (lat >= 36 && lat <= 42 && lon >= 26 && lon <= 45) return true;
+    // Avrupa (İberya, Orta/Doğu Avrupa, İskandinavya, Britanya)
+    if (lat >= 36 && lat <= 44 && lon >= -9 && lon <= 4) return true;
+    if (lat >= 43 && lat <= 56 && lon >= -5 && lon <= 42) return true;
+    if (lat >= 56 && lat <= 70 && lon >= 5 && lon <= 32) return true;
+    if (lat >= 50 && lat <= 59 && lon >= -8 && lon <= 2) return true;
+    // Afrika
+    if (lat >= 12 && lat <= 36 && lon >= -17 && lon <= 38) return true;
+    if (lat >= 0 && lat < 12 && lon >= -15 && lon <= 50) return true;
+    if (lat >= -18 && lat < 0 && lon >= 11 && lon <= 41) return true;
+    if (lat >= -35 && lat < -18 && lon >= 16 && lon <= 33) return true;
+    if (lat >= -25 && lat <= -12 && lon >= 43 && lon <= 50) return true; // Madagaskar
+    // Orta Doğu & Arap Yarımadası
+    if (lat >= 13 && lat <= 35 && lon >= 35 && lon <= 60) return true;
+    // Asya (Rusya, Orta Asya, Hindistan, Çin, Güneydoğu Asya, Japonya)
+    if (lat >= 42 && lat <= 72 && lon >= 42 && lon <= 145) return true;
+    if (lat >= 54 && lat <= 69 && lon >= 145 && lon <= 172) return true;
+    if (lat >= 22 && lat <= 42 && lon >= 60 && lon <= 122) return true;
+    if (lat >= 8 && lat < 28 && lon >= 68 && lon <= 88) return true; // Hindistan
+    if (lat >= 6 && lat <= 23 && lon >= 94 && lon <= 110) return true; // GD Asya
+    if (lat >= 31 && lat <= 45 && lon >= 129 && lon <= 145) return true; // Japonya / Kore
+    if (lat >= -8 && lat <= 6 && lon >= 96 && lon <= 128) return true; // Endonezya
+    // Avustralya & Yeni Zelanda
+    if (lat >= -38 && lat <= -12 && lon >= 114 && lon <= 153) return true;
+    if (lat >= -46 && lat <= -35 && lon >= 167 && lon <= 178) return true;
+    // Kuzey Amerika & Grönland
+    if (lat >= 50 && lat <= 70 && lon >= -165 && lon <= -62) return true;
+    if (lat >= 28 && lat < 50 && lon >= -125 && lon <= -68) return true;
+    if (lat >= 14 && lat < 28 && lon >= -112 && lon <= -83) return true;
+    if (lat >= 60 && lat <= 81 && lon >= -52 && lon <= -18) return true; // Grönland
+    // Güney Amerika
+    if (lat >= -6 && lat <= 12 && lon >= -79 && lon <= -48) return true;
+    if (lat >= -24 && lat < -6 && lon >= -76 && lon <= -35) return true;
+    if (lat >= -54 && lat < -24 && lon >= -74 && lon <= -53) return true;
+    return false;
+  }
+
+  function latLonToVec(lat, lon) {
+    const phi = (90 - lat) * Math.PI / 180;
+    const theta = (lon + 180) * Math.PI / 180;
+    return {
+      x: -Math.sin(phi) * Math.cos(theta),
+      y: Math.cos(phi),
+      z: Math.sin(phi) * Math.sin(theta),
+    };
+  }
+
+  const landPoints = [];
+  for (let lat = -78; lat <= 78; lat += 4.5) {
+    const stepLon = Math.max(4.5, Math.round(5.2 / Math.max(0.25, Math.cos(lat * Math.PI / 180))));
+    for (let lon = -180; lon < 180; lon += stepLon) {
+      const land = isLand(lat, lon);
+      if (land || (Math.round(lat) % 18 === 0 && Math.round(lon) % 24 === 0)) {
+        const v = latLonToVec(lat, lon);
+        landPoints.push({
+          x: v.x, y: v.y, z: v.z,
+          land: land,
+          isTurkey: (lat >= 36 && lat <= 42 && lon >= 26 && lon <= 45),
+        });
+      }
+    }
+  }
+
+  // Türkiye (Balıkesir) merkez işaretçisi ve küresel veri yayları
+  const trBeacon = latLonToVec(39.4, 28.1);
+  const globalHubs = [
+    latLonToVec(51.5, -0.1),   // Londra
+    latLonToVec(40.7, -74.0),  // New York
+    latLonToVec(35.7, 139.7),  // Tokyo
+    latLonToVec(52.5, 13.4),   // Berlin
+  ];
+  const satellites = [
+    { inc: 0.55, speed: 0.72, phase: 0.0, alt: 1.15 },
+    { inc: -0.78, speed: 0.54, phase: 2.4, alt: 1.21 },
+  ];
+
+  let smoothAudio = 0;
+  let waveHistory = new Array(64).fill(0);
+  let t = 0;
+
+  function getGlobeTheme(st) {
+    if (appState.analysisPaused || (appState.micMuted && st === "IDLE")) {
+      return { main: "#ff825f", glow: "rgba(255,130,95,0.45)", wave2: "#ffb547", ocean: "rgba(32,14,18,0.68)" };
+    }
+    switch (st) {
+      case "SPEAKING":
+        return { main: "#f472b6", glow: "rgba(244,114,182,0.55)", wave2: "#38bdf8", ocean: "rgba(22,12,38,0.68)" };
+      case "LISTENING":
+        return { main: "#5dffb0", glow: "rgba(93,255,176,0.52)", wave2: "#3fb8ff", ocean: "rgba(6,28,32,0.68)" };
+      case "THINKING":
+      case "SEARCHING":
+        return { main: "#ffb547", glow: "rgba(255,181,71,0.52)", wave2: "#3fb8ff", ocean: "rgba(28,20,10,0.68)" };
+      default:
+        return { main: "#3fb8ff", glow: "rgba(63,184,255,0.48)", wave2: "#00f0ff", ocean: "rgba(4,20,38,0.72)" };
+    }
+  }
+
+  function project3D(x, y, z, radius, cx, cy) {
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const x1 = x * cosY - z * sinY;
+    const z1 = x * sinY + z * cosY;
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+    const fov = 720;
+    const scale = fov / (fov - z2 * radius);
+    return { sx: cx + x1 * radius * scale, sy: cy - y2 * radius * scale, z: z2, scale: scale };
+  }
+
+  function drawCore() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.028;
+
+    const targetAudio = (appState.micMuted && appState.state !== "SPEAKING") ? 0 : appState.audioLevel;
+    smoothAudio += (targetAudio - smoothAudio) * 0.25;
+    waveHistory.shift();
+    waveHistory.push(smoothAudio);
+
+    const theme = getGlobeTheme(appState.state);
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const baseR = Math.min(W, H) * 0.34;
+    const R = baseR * (1 + smoothAudio * 0.045);
+
+    if (!dragging) {
+      const rotSpeed = appState.analysisPaused ? 0.0012 : ((appState.state === "THINKING" || appState.state === "SEARCHING") ? 0.013 : 0.0042);
+      rotY += rotSpeed;
+    }
+
+    // 1) Dış atmosfer halosu
+    const halo = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.48);
+    halo.addColorStop(0, theme.glow.replace(/0\.\d+\)/, "0.22)"));
+    halo.addColorStop(0.55, theme.glow.replace(/0\.\d+\)/, "0.08)"));
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2) Mark II Pusula & Derece Halkası + Dış Yörünge Halkaları
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 72; i++) {
+      const ang = (i / 72) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 9 === 0;
+      ctx.strokeStyle = theme.main;
+      ctx.globalAlpha = major ? 0.42 : 0.14;
+      ctx.lineWidth = major ? 1.4 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * R * (major ? 1.32 : 1.35), Math.sin(ang) * R * (major ? 1.32 : 1.35));
+      ctx.lineTo(Math.cos(ang) * R * 1.40, Math.sin(ang) * R * 1.40);
+      ctx.stroke();
+    }
+    ctx.font = "600 9.5px Consolas, monospace";
+    ctx.fillStyle = theme.main;
+    ctx.globalAlpha = 0.62;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    COMPASS.forEach((lbl, idx) => {
+      const ang = (idx / 8) * Math.PI * 2 - Math.PI / 2;
+      ctx.fillText(lbl, Math.cos(ang) * R * 1.46, Math.sin(ang) * R * 1.46);
+    });
+
+    ctx.strokeStyle = theme.main;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 1.20, t * 0.35, t * 0.35 + Math.PI * 1.65);
+    ctx.stroke();
+
+    const now = new Date();
+    const secFrac = (now.getSeconds() + now.getMilliseconds() / 1000) / 60;
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 1.27, -Math.PI / 2, -Math.PI / 2 + secFrac * Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3) 3D Küre Gövdesi ve Fresnel Atmosfer Kenar Parıltısı
+    const sphereGrad = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.08, cx, cy, R);
+    sphereGrad.addColorStop(0, "rgba(18, 65, 110, 0.45)");
+    sphereGrad.addColorStop(0.65, theme.ocean);
+    sphereGrad.addColorStop(0.94, theme.glow.replace(/0\.\d+\)/, "0.26)"));
+    sphereGrad.addColorStop(1, theme.main);
+    ctx.fillStyle = sphereGrad;
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4) 3D Enlem ve Boylam Tel Kafesi
+    ctx.lineWidth = 0.65;
+    ctx.strokeStyle = theme.main;
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      let started = false;
+      const phi = (90 - lat) * Math.PI / 180;
+      for (let lon = 0; lon <= 360; lon += 10) {
+        const th = lon * Math.PI / 180;
+        const p = project3D(-Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th), R, cx, cy);
+        if (p.z > -0.1) {
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
+        } else { started = false; }
+      }
+      ctx.globalAlpha = 0.16;
+      ctx.stroke();
+    }
+    for (let lon = 0; lon < 360; lon += 30) {
+      ctx.beginPath();
+      let started = false;
+      const th = lon * Math.PI / 180;
+      for (let lat = -84; lat <= 84; lat += 12) {
+        const phi = (90 - lat) * Math.PI / 180;
+        const p = project3D(-Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th), R, cx, cy);
+        if (p.z > -0.1) {
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
+        } else { started = false; }
+      }
+      ctx.globalAlpha = 0.12;
+      ctx.stroke();
+    }
+
+    // 5) 3D Kıta Nokta Bulutu (Türkiye vurgulu)
+    for (let i = 0; i < landPoints.length; i++) {
+      const pt = landPoints[i];
+      const p = project3D(pt.x, pt.y, pt.z, R, cx, cy);
+      if (p.z < -0.2) continue;
+      const depthAlpha = Math.max(0.08, (p.z + 0.25) / 1.25);
+      ctx.beginPath();
+      if (pt.isTurkey) {
+        ctx.fillStyle = "#ff4d6d";
+        ctx.globalAlpha = Math.min(1, depthAlpha * 1.15);
+        ctx.arc(p.sx, p.sy, (2.3 + smoothAudio * 1.6) * p.scale, 0, Math.PI * 2);
+      } else if (pt.land) {
+        ctx.fillStyle = theme.main;
+        ctx.globalAlpha = depthAlpha * 0.88;
+        ctx.arc(p.sx, p.sy, 1.55 * p.scale, 0, Math.PI * 2);
+      } else {
+        ctx.fillStyle = theme.wave2;
+        ctx.globalAlpha = depthAlpha * 0.22;
+        ctx.arc(p.sx, p.sy, 0.85 * p.scale, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    // 6) Türkiye (Balıkesir) Nabız İşaretçisi ve Küresel Veri Yayları
+    const pTR = project3D(trBeacon.x, trBeacon.y, trBeacon.z, R, cx, cy);
+    if (pTR.z > 0.05) {
+      const pulse = (t * 1.4) % 1;
+      ctx.strokeStyle = "#ff4d6d";
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = (1 - pulse) * 0.85;
+      ctx.beginPath();
+      ctx.arc(pTR.sx, pTR.sy, 3 + pulse * 14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = 0.95;
+      ctx.beginPath();
+      ctx.arc(pTR.sx, pTR.sy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Küresel bağlantı yayları
+      for (let hIdx = 0; hIdx < globalHubs.length; hIdx++) {
+        const hub = globalHubs[hIdx];
+        ctx.beginPath();
+        let started = false;
+        const segs = 20;
+        for (let s = 0; s <= segs; s++) {
+          const u = s / segs;
+          const lift = 1 + Math.sin(u * Math.PI) * 0.24;
+          const vx = (trBeacon.x * (1 - u) + hub.x * u) * lift;
+          const vy = (trBeacon.y * (1 - u) + hub.y * u) * lift;
+          const vz = (trBeacon.z * (1 - u) + hub.z * u) * lift;
+          const len = Math.hypot(vx, vy, vz) || 1;
+          const pr = project3D((vx / len) * lift, (vy / len) * lift, (vz / len) * lift, R, cx, cy);
+          if (pr.z > -0.05) {
+            if (!started) { ctx.moveTo(pr.sx, pr.sy); started = true; }
+            else ctx.lineTo(pr.sx, pr.sy);
+          } else { started = false; }
+        }
+        ctx.strokeStyle = theme.wave2;
+        ctx.lineWidth = 1.0;
+        ctx.globalAlpha = 0.34;
+        ctx.stroke();
+      }
+    }
+
+    // 7) Yörünge Uyduları
+    for (const sat of satellites) {
+      const ang = t * sat.speed + sat.phase;
+      const sx0 = Math.cos(ang) * sat.alt;
+      const sy0 = Math.sin(ang) * Math.sin(sat.inc) * sat.alt;
+      const sz0 = Math.sin(ang) * Math.cos(sat.inc) * sat.alt;
+      const ps = project3D(sx0, sy0, sz0, R, cx, cy);
+      if (ps.z > -0.15) {
+        ctx.fillStyle = "#c8f1ff";
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.arc(ps.sx, ps.sy, 2.3 * ps.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 8) Dünya Üzerinde Konuşma Ritmine Duyarlı 3D Ses Dalgaları
+    const waveAmp = 5 + smoothAudio * (R * 0.44);
+    const ribbons = [
+      { color: theme.main, freq: 3.2, speed: 3.2, phase: 0, width: 2.3, alpha: 0.9 },
+      { color: theme.wave2, freq: 5.0, speed: -2.5, phase: 1.5, width: 1.6, alpha: 0.7 },
+      { color: "#ffffff", freq: 7.4, speed: 4.2, phase: 2.6, width: 1.0, alpha: 0.42 },
+    ];
+    for (const rb of ribbons) {
+      ctx.beginPath();
+      const steps = 84;
+      for (let s = 0; s <= steps; s++) {
+        const frac = s / steps;
+        const xOff = (frac - 0.5) * R * 2.15;
+        const env = Math.sin(frac * Math.PI);
+        const histIdx = Math.min(waveHistory.length - 1, Math.floor(frac * waveHistory.length));
+        const localAudio = 0.22 + waveHistory[histIdx] * 1.15;
+        const yWave = Math.sin(frac * Math.PI * rb.freq + t * rb.speed + rb.phase)
+                    * Math.cos(frac * Math.PI * 2.0 - t * 1.4)
+                    * waveAmp * env * localAudio;
+        if (s === 0) ctx.moveTo(cx + xOff, cy + yWave);
+        else ctx.lineTo(cx + xOff, cy + yWave);
+      }
+      ctx.strokeStyle = rb.color;
+      ctx.lineWidth = rb.width;
+      ctx.globalAlpha = rb.alpha;
+      ctx.shadowColor = rb.color;
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // 9) Dünya Çevresinde 72 Çubuklu Dairesel Spektrum Ekolayzer
+    const bars = 72;
+    for (let b = 0; b < bars; b++) {
+      const angle = (b / bars) * Math.PI * 2 + t * 0.22;
+      const harmonic = Math.abs(Math.sin(b * 0.45 + t * 4.0) * Math.cos(b * 0.22 - t * 2.0));
+      const barLen = 4 + (smoothAudio * 36 + 5) * harmonic;
+      const r1 = R * 1.04;
+      const r2 = r1 + barLen;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+      ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+      ctx.strokeStyle = (b % 2 === 0) ? theme.main : theme.wave2;
+      ctx.lineWidth = 2.0;
+      ctx.globalAlpha = 0.42 + smoothAudio * 0.5;
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1.0;
+    requestAnimationFrame(drawCore);
+  }
+  requestAnimationFrame(drawCore);
+
+  async function postJson(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return res.json();
+  }
+
+  function updateToggleButtons() {
+    const lBtn = document.getElementById("btn-listen-toggle"), lDot = document.getElementById("listen-dot"), lTxt = document.getElementById("listen-btn-text");
+    if (appState.micMuted) { lBtn.className = "ctrl-btn paused-bad"; lDot.className = "dot bad"; lTxt.textContent = "Dinlemeyi Devam Ettir"; }
+    else { lBtn.className = "ctrl-btn active-ok"; lDot.className = "dot ok"; lTxt.textContent = "Dinlemeyi Durdur"; }
+
+    const aBtn = document.getElementById("btn-analysis-toggle"), aDot = document.getElementById("analysis-dot"), aTxt = document.getElementById("analysis-btn-text");
+    const aBadge = document.getElementById("analysis-badge"), aBanner = document.getElementById("analysis-paused-banner");
+    if (appState.analysisPaused) {
+      aBtn.className = "ctrl-btn paused-warn"; aDot.className = "dot warn"; aTxt.textContent = "Analizi Devam Ettir";
+      aBadge.textContent = "DURAKLATILDI"; aBadge.style.color = "var(--m2-warn)"; aBanner.classList.add("show");
+    } else {
+      aBtn.className = "ctrl-btn active-ok"; aDot.className = "dot ok"; aTxt.textContent = "Analizi Durdur";
+      aBadge.textContent = "AKTİF"; aBadge.style.color = "var(--m2-ok)"; aBanner.classList.remove("show");
+    }
+  }
+
+  async function pollState() {
+    try {
+      const data = await (await fetch("/api/state")).json();
+      appState.state = data.state || "IDLE";
+      appState.audioLevel = Number(data.audio_level || 0);
+      appState.micMuted = Boolean(data.mic_muted);
+      appState.analysisPaused = Boolean(data.analysis_paused);
+      appState.partial = data.partial_text || "";
+      document.getElementById("state-label").textContent = appState.state;
+      document.getElementById("model-pill").textContent = "MODEL: " + (data.model || "qwen2.5:3b");
+      document.getElementById("voice-pill").textContent = "SES: " + (data.voice_mode || "HAZIR");
+      const sDot = document.getElementById("state-dot");
+      sDot.className = "dot " + (appState.state === "LISTENING" ? "ok" : (appState.state === "THINKING" || appState.state === "PAUSED" ? "warn" : ""));
+      document.getElementById("core-subtitle").textContent = appState.partial
+        ? ("Duyulan: " + appState.partial)
+        : (appState.analysisPaused ? "Analiz duraklatıldı. Devam etmek için üstteki düğmeyi kullanın."
+          : (appState.micMuted ? "Dinleme durduruldu. Yazılı komut verebilir veya dinlemeyi açabilirsiniz."
+            : 'Sistemler aktif. "JALE" diyerek veya aşağıdan yazarak komut verin.'));
+      updateToggleButtons();
+
+      const tel = data.telemetry || {};
+      if (!appState.analysisPaused && Object.keys(tel).length) {
+        const cpu = Number((tel.cpu ?? tel.cpu_percent) || 0);
+        const ram = Number((tel.ram ?? tel.ram_percent) || 0);
+        const disk = Number((tel.disk ?? tel.disk_percent) || 0);
+        document.getElementById("m-cpu").textContent = cpu.toFixed(0) + "%"; document.getElementById("b-cpu").style.width = Math.min(100, cpu) + "%";
+        document.getElementById("m-ram").textContent = ram.toFixed(0) + "%"; document.getElementById("b-ram").style.width = Math.min(100, ram) + "%";
+        document.getElementById("m-disk").textContent = disk.toFixed(0) + "%"; document.getElementById("b-disk").style.width = Math.min(100, disk) + "%";
+        const gpuVal = (tel.gpu_load ?? tel.gpu_percent);
+        if (tel.gpu_available && gpuVal !== null && gpuVal !== undefined) {
+          const gpu = Number(gpuVal || 0);
+          document.getElementById("m-gpu").textContent = gpu.toFixed(0) + "%"; document.getElementById("b-gpu").style.width = Math.min(100, gpu) + "%";
+        } else { document.getElementById("m-gpu").textContent = tel.gpu_name || "Hazır"; document.getElementById("b-gpu").style.width = "0%"; }
+      }
+
+      const logs = data.logs || [];
+      document.getElementById("log-count").textContent = logs.length + " kayıt";
+      const list = document.getElementById("log-list");
+      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.innerHTML = logs.map((l) => {
+        const role = l.role || "SYSTEM";
+        const safeText = String(l.text || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        return `<div class="log-item ${role}"><div class="log-meta">${role} · ${l.time || ""}</div><div>${safeText}</div></div>`;
+      }).join("");
+      if (atBottom) list.scrollTop = list.scrollHeight;
+    } catch (_) {}
+  }
+
+  async function loadBriefing() {
+    if (appState.analysisPaused) return;
+    try {
+      const data = await (await fetch("/api/v8/briefing")).json();
+      const w = data.weather;
+      document.getElementById("w-val").textContent = w ? `${w.city} ${w.temp}°C · ${w.description}` : "Veri alınamadı";
+      const items = (data.markets && data.markets.items) || [];
+      const findCur = (code) => { const it = items.find((x) => x.code === code); return it ? it.value.toFixed(2) + " ₺" : "--"; };
+      document.getElementById("usd-val").textContent = findCur("USD");
+      document.getElementById("eur-val").textContent = findCur("EUR");
+      document.getElementById("gbp-val").textContent = findCur("GBP");
+    } catch (_) {}
+  }
+
+  async function loadNews(cat) {
+    appState.newsCat = cat || appState.newsCat;
+    const box = document.getElementById("news-list");
+    box.innerHTML = '<div class="news-item">Yükleniyor...</div>';
+    try {
+      const data = await (await fetch("/api/v8/news?category=" + encodeURIComponent(appState.newsCat))).json();
+      const list = data.haberler || [];
+      if (!list.length) { box.innerHTML = '<div class="news-item">Haber akışına şu an ulaşılamıyor.</div>'; return; }
+      box.innerHTML = list.map((h) => {
+        const title = String(h.baslik || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        const src = String(h.kaynak || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        return `<div class="news-item"><div class="news-src">${src}</div><div>${title}</div></div>`;
+      }).join("");
+    } catch (_) { box.innerHTML = '<div class="news-item">Haberler alınamadı.</div>'; }
+  }
+
+  async function loadRadar() {
+    if (appState.analysisPaused) return;
+    try {
+      const data = await (await fetch("/api/v8/radar")).json();
+      const layers = data.layers || {}, eq = layers.deprem_tr, fl = layers.ucus, cyb = layers.siber;
+      document.getElementById("r-eq").textContent = (eq && eq.items && eq.items.length) ? `${eq.items[0].buyukluk} · ${eq.items[0].yer}` : "Veri yok";
+      document.getElementById("r-fl").textContent = (fl && fl.summary && fl.summary.aktif_ucus !== undefined) ? `${fl.summary.aktif_ucus} aktif uçuş` : "Veri yok";
+      if (cyb && cyb.summary) document.getElementById("r-cyb").textContent = `${cyb.summary.toplam_tarama} tarama / ${cyb.summary.yuksek_risk} risk`;
+    } catch (_) {}
+  }
+
+
+  async function loadPharmacies(force = false) {
+    const locEl = document.getElementById("pharmacy-loc");
+    const timeEl = document.getElementById("pharmacy-time");
+    const listEl = document.getElementById("pharmacy-list");
+    if (!locEl || !listEl) return;
+    if (force) {
+      listEl.innerHTML = '<div class="pharmacy-meta">Güncelleniyor...</div>';
+    }
+    try {
+      const res = await fetch("/api/v8/pharmacy?refresh=" + (force ? "1" : "0"));
+      const data = await res.json();
+      const esc = (s) => String(s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      const locLabel = data.location_label || ((data.district || "") + " / " + (data.city || ""));
+      const srcLabel = data.location_source ? ` (${data.location_source})` : "";
+      locEl.textContent = locLabel + srcLabel;
+      if (timeEl) timeEl.textContent = data.updated_at || "--:--";
+      const srcEl = document.getElementById("pharmacy-source");
+      if (srcEl) srcEl.textContent = "Kaynak: " + (data.source_site || "eczaneler.gen.tr");
+      const items = data.items || [];
+      if (!items.length) {
+        listEl.innerHTML = `<div class="pharmacy-meta">${esc(data.error || "Kayıt bulunamadı.")}</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map((p) => {
+        const name = esc(p.name);
+        const addr = esc(p.address);
+        const phone = esc(p.phone);
+        return `<div class="pharmacy-item">` +
+          `<div class="pharmacy-name">${name}</div>` +
+          (addr ? `<div class="pharmacy-meta">${addr}</div>` : "") +
+          (phone ? `<div class="pharmacy-phone">Tel: ${phone}</div>` : "") +
+          `</div>`;
+      }).join("");
+    } catch (_) {
+      locEl.textContent = "Bağlantı hatası";
+      listEl.innerHTML = '<div class="pharmacy-meta">Nöbetçi eczaneler alınamadı.</div>';
+    }
+  }
+
+
+  async function loadMobileSync() {
+    try {
+      const data = await (await fetch("/api/v9/mobile-sync")).json();
+      const urlEl = document.getElementById("mob-url");
+      const codeEl = document.getElementById("mob-code");
+      const stEl = document.getElementById("mob-status");
+      if (urlEl) urlEl.textContent = data.running ? data.lan_url : "Kapalı";
+      if (codeEl) codeEl.textContent = data.pair_code || "--";
+      if (stEl) stEl.textContent = data.active_clients > 0 ? `${data.active_clients} cihaz bağlı` : (data.running ? "Wi-Fi Hazır" : "Pasif");
+    } catch (_) {}
+  }
+
+  async function refreshMeetingStatus() {
+    try {
+      const data = await (await fetch("/api/v8/meeting")).json();
+      document.getElementById("mt-status").textContent = data.active ? `Aktif: ${data.title} (${data.note_count} not)` : "Aktif toplantı yok.";
+    } catch (_) {}
+  }
+
+  document.getElementById("btn-listen-toggle").addEventListener("click", async () => { await postJson("/api/action", { action: "toggle_listening" }); pollState(); });
+  document.getElementById("btn-analysis-toggle").addEventListener("click", async () => { await postJson("/api/action", { action: "toggle_analysis" }); pollState(); });
+  document.getElementById("btn-listen-now").addEventListener("click", async () => { await postJson("/api/action", { action: "listen_now" }); pollState(); });
+  document.getElementById("btn-briefing").addEventListener("click", async () => { await postJson("/api/command", { text: "Aydınlat beni" }); loadBriefing(); });
+  document.getElementById("btn-ai-scan").addEventListener("click", async () => { await postJson("/api/v8/ai-hub/scan", {}); pollState(); });
+  document.getElementById("btn-cancel-cmd").addEventListener("click", async () => { await postJson("/api/action", { action: "cancel" }); pollState(); });
+  document.getElementById("btn-refresh-briefing").addEventListener("click", loadBriefing);
+  document.getElementById("btn-refresh-news").addEventListener("click", () => loadNews(appState.newsCat));
+  document.getElementById("btn-refresh-radar").addEventListener("click", loadRadar);
+  document.getElementById("btn-refresh-pharmacy").addEventListener("click", () => loadPharmacies(true));
+  const mobBtn = document.getElementById("btn-mobile-regen");
+  if (mobBtn) mobBtn.addEventListener("click", async () => { await postJson("/api/v9/mobile-sync/regenerate", {}); loadMobileSync(); });
+
+  document.querySelectorAll("#news-tabs .tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#news-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadNews(btn.dataset.cat);
+    });
+  });
+
+  document.getElementById("btn-bekci-scan").addEventListener("click", async () => {
+    const txt = document.getElementById("bekci-input").value.trim(); if (!txt) return;
+    const box = document.getElementById("bekci-result"); box.textContent = "Analiz ediliyor...";
+    try {
+      const data = await postJson("/api/v8/bekci", { text: txt });
+      const col = data.puan >= 65 ? "var(--m2-bad)" : (data.puan >= 35 ? "var(--m2-warn)" : "var(--m2-ok)");
+      box.innerHTML = `<strong style="color:${col}">Risk: ${data.puan}/100 (${data.seviye})</strong><br>${data.tavsiye || ""}`;
+      loadRadar();
+    } catch (_) { box.textContent = "Analiz sırasında hata oluştu."; }
+  });
+
+  document.getElementById("btn-mt-start").addEventListener("click", async () => {
+    const val = document.getElementById("mt-note-input").value.trim() || "Genel Toplantı";
+    await postJson("/api/v8/meeting", { action: "start", text: val });
+    document.getElementById("mt-note-input").value = ""; refreshMeetingStatus();
+  });
+  document.getElementById("btn-mt-note").addEventListener("click", async () => {
+    const val = document.getElementById("mt-note-input").value.trim(); if (!val) return;
+    await postJson("/api/v8/meeting", { action: "note", text: val });
+    document.getElementById("mt-note-input").value = ""; refreshMeetingStatus();
+  });
+  document.getElementById("btn-mt-end").addEventListener("click", async () => {
+    const res = await postJson("/api/v8/meeting", { action: "end" });
+    document.getElementById("mt-status").textContent = res.ok ? "Tutanak kaydedildi." : "Aktif toplantı yok.";
+  });
+  document.getElementById("btn-lib-add").addEventListener("click", async () => {
+    const val = document.getElementById("mt-note-input").value.trim(); if (!val) return;
+    const res = await postJson("/api/v8/library", { action: "add", text: val });
+    document.getElementById("mt-status").textContent = res.sesli_metin || "Kitap eklendi.";
+    document.getElementById("mt-note-input").value = "";
+  });
+
+  async function sendCommand(text) { const t = (text || "").trim(); if (!t) return; await postJson("/api/command", { text: t }); pollState(); }
+  document.getElementById("btn-send").addEventListener("click", () => { const inp = document.getElementById("cmd-input"); sendCommand(inp.value); inp.value = ""; });
+  document.getElementById("cmd-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { sendCommand(e.target.value); e.target.value = ""; } });
+  document.querySelectorAll(".dock-quick [data-cmd]").forEach((btn) => { btn.addEventListener("click", () => sendCommand(btn.dataset.cmd)); });
+
+  pollState(); loadBriefing(); loadNews("gundem"); loadRadar(); loadPharmacies(false); loadMobileSync(); refreshMeetingStatus();
+  setInterval(pollState, 650);
+  setInterval(() => loadPharmacies(false), 30 * 60 * 1000);
+  setInterval(loadMobileSync, 15000);
+})();
+</script>
+</body>
+</html>

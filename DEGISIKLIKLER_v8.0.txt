@@ -1,0 +1,38 @@
+JALE Windows Masaüstü v8.0 - Jarvis Python Entegrasyon Sürümü
+=============================================================
+
+1. Brifing ve Sabah Panosu (core/briefing.py)
+   - Brifing açılışı: "Merhaba Emir Bey, nasıl yardımcı olabilirim"
+   - Open-Meteo hava durumu (API anahtarsız, Balıkesir varsayılan)
+   - TCMB today.xml güncel döviz kurları (USD, EUR, GBP)
+   - Yerel ajanda yönetimi (data/ajanda.json)
+   - Sistem telemetrisi + haber özeti birleşik sesli brifing ("Aydınlat beni", "Brifing ver")
+
+2. Haber Merkezi ve İddia Doğrulama (core/news_center.py)
+   - 6 kategoride (gündem, ekonomi, teknoloji, spor, dünya, bilim) Türkçe RSS akışı
+   - Benzer başlık eleme (kümeleme) ve 10 dakikalık önbellek
+   - Yerel Ollama modeli ile tarafsız iddia doğrulaması ("İddia doğrula ...")
+
+3. Bekçi Güvenlik Analizi (core/bekci.py)
+   - Şüpheli SMS, e-posta ve linkler için 0-100 risk puanlama motoru
+   - Sahte kurum/banka taklit tespiti, punycode, IP, kısaltılmış link ve riskli TLD kontrolü
+   - Kalıcı güvenlik geçmişi (data/bekci_kayitlar.json)
+
+4. Ultron Gözü / Canlı Radar (core/live_radar.py)
+   - Kandilli Rasathanesi son depremler (deprem_tr)
+   - USGS son küresel depremler (deprem_dunya)
+   - OpenSky Network Türkiye hava sahası aktif uçuş sayısı (ucus)
+   - Bekçi siber risk özeti (siber)
+
+5. Toplantı Odası ve Tutanak (core/meeting.py)
+   - Sesli/yazılı toplantı oturumu başlatma, not alma ve karar/eylem çıkarma
+   - Otomatik Markdown tutanak kaydı (JALE_Dokumanlar/Toplantilar/)
+
+6. Kitaplık ve Medya Yönetimi (core/media_library.py)
+   - Kişisel kitaplık takibi (data/kitaplik.json)
+   - Çevrimdışı + yerel LLM kitap öneri motoru
+   - YouTube arama açma
+
+7. HUD API v8 Uç Noktaları (ui/hud_server.py)
+   - GET  /api/v8/briefing, /api/v8/news, /api/v8/radar, /api/v8/meeting, /api/v8/library, /api/v8/bekci/history
+   - POST /api/v8/bekci, /api/v8/meeting, /api/v8/library

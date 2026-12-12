@@ -1,0 +1,26 @@
+JALE Windows Masaüstü v8.6 - Pencere Boyutu, Konumu ve Ekran Kaplama Koruması
+==============================================================================
+
+1. "JALE" Komutundan Sonra Ekran Kaplamasının Küçülmesi Hatası Düzeltildi (jale_main.py)
+   - Önceki sürümde `show_hud()` her uyanma kelimesinde koşulsuz olarak
+     `self._webview_window.restore()` çağırıyordu. Windows pywebview motorunda
+     `restore()` çağrısı ekranı kaplamış (maximized) pencereyi normal boyuta küçültüyordu.
+   - Artık `restore()` yalnızca pencere gerçekten simge durumuna küçültülmüşse
+     (minimized) çağrılır; ekran kaplaması veya ayarlı pencere boyutu kesinlikle bozulmaz.
+
+2. Sabit Pencere Boyutu ve X/Y Konum Desteği (config.json, jale_main.py, ui/hud_server.py)
+   - `config.json` -> `"hud"` altına aşağıdaki ayarlar eklendi:
+     * `window_width`: 1280
+     * `window_height`: 760
+     * `window_x`: 100
+     * `window_y`: 80
+     * `maximized`: false (true yapılırsa ekran kaplamış açılır)
+     * `fullscreen`: false (true yapılırsa tam ekran açılır)
+     * `resizable`: true (false yapılırsa pencere kenarlardan boyutlandırılamaz)
+     * `remember_window_bounds`: true (fareyle taşıma/boyutlandırma son halini kaydeder;
+       false yapılırsa her açılışta config.json'daki sabit boyut ve X/Y konumunda kalır)
+
+3. Otomatik Boyut/Konum Kaydetme ve Windows -32000 Koruması
+   - Pencere taşındığında veya boyutlandırıldığında yeni konum/boyut `config.json`
+     dosyasına otomatik kaydedilir.
+   - Simge durumuna küçültmede Windows'un ürettiği `-32000` koordinatları yoksayılır.

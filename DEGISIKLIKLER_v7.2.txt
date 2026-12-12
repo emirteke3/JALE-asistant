@@ -1,0 +1,35 @@
+JALE v7.2 - DEGISIKLIKLER
+
+HATA DUZELTMELERI
+- "Bilgisayari analiz et" ekran karti olmayan bilgisayarlarda coküyordu (GPU degeri None karsilastirmasi). Duzeltildi.
+- "Sesi kapat / sesi ac" komutlari "uygulama kapat/ac" kalibina takiliyordu; sistem ve ses komutlari artik once eslesir.
+- Selam "Efendim Efendim?" cikiyordu. config.json: user_title = "Emir Bey", wake_reply = "Efendim, Emir Bey?".
+- edge-tts 7+ surumunde kelime zamanlamasi gelmedigi icin HUD ses dalgasi duz kaliyordu. WordBoundary acikca istenir, olmazsa sentetik ritim kullanilir.
+- "kale / dale / bale" gibi sozcukler JALE'yi uyandiriyordu; bulanik eslesme esigi 0.75 -> 0.8.
+- Komut isleme sirasinda olusan hata artik sesli/ekranda bildirilir ve jale.log'a yazilir (thread sessizce olmuyordu).
+- Mikrofon hatasinda HUD gunlugu 3 saniyede bir doluyordu; geri cekilmeli (backoff) yeniden deneme eklendi.
+- Turkce buyuk/kucuk harf (I/İ) duyarli eslesme (tr_lower).
+- Onay bekleyen islemde "Evet." gibi noktalama ve "kapatmayi iptal et" cümleleri artik taninir.
+- PDF olusturma fpdf2 yeni API'sine uyarlandi.
+- Uygulama acma: dosya bulunamazsa ShellExecute ile Windows'un kendi arama yolu denenir.
+
+GUVENLIK
+- HUD sunucusuna Host basligi (DNS-rebinding) korumasi eklendi.
+- Port 8765 doluysa 8775'e kadar otomatik alternatif port denenir.
+
+YENI OZELLIKLER
+- Tek kopya korumasi (iki JALE ayni anda acilmaz).
+- Yakalanmayan tum hatalar %LOCALAPPDATA%\JALE\jale.log dosyasina yazilir.
+- Medya komutlari: "muzigi duraklat", "sonraki sarki", "onceki sarki".
+- Yeni uygulama kisayollari: WhatsApp, Telegram, Zoom, Firefox, Opera, VLC, OBS, Denetim Masasi, Kayit Defteri.
+- Ollama: model yoksa net uyari, model sonradan acilirsa otomatik yeniden algilama, keep_alive=30m (ilk yanit gecikmesi azalir).
+- OneDrive'a yonlendirilmis Masaustu destegi, ekran goruntusu tum monitorler.
+- GitHub Actions ile bulutta EXE derleme (.github/workflows/build-exe.yml).
+- 10 yeni regresyon testi (toplam 58 test).
+
+EXE HAKKINDA
+Windows .exe dosyasi Linux'ta derlenemez. Windows'ta JALE_TEK_TIKLA.bat dosyasina cift tiklamak JALE.exe'yi olusturur.
+- Python 3.10/3.11'de derlemeyi durduran f-string soz dizimi hatasi (jale_main.py) duzeltildi.
+- OLLAMA "timed out" duzeltmesi: model acilista arka planda belleğe on-yuklenir, ilk istek zaman asimi 300 sn + otomatik tekrar,
+  Ollama kapaliysa JALE kendisi "ollama serve" baslatir, keep_alive=-1 (model bellekte kalir).
+- scripts\ollama_hep_acik.bat: Ollama'yi Windows acilisinda baslatir ve OLLAMA_KEEP_ALIVE=-1 ayarlar.

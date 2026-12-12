@@ -1,0 +1,113 @@
+JALE v7.3 - TURKCE SESLI ASISTAN VE WINDOWS KOMUTA MERKEZI
+================================================================
+
+1. EN KOLAY BASLATMA
+   - JALE_Windows klasorunu Windows 10/11 x64 bilgisayarinda bir klasore cikarin.
+   - JALE_BASLAT.bat dosyasina cift tiklayin:
+       * JALE.exe varsa dogrudan onu acar.
+       * Kurulum yapilmissa Python surumunu gizli pencerede baslatir.
+       * Ilk kullanimda gerekli paketleri .venv icine kurar (64-bit Python 3.10+
+         ve internet gerekir) ve JALE'yi baslatir.
+   - Tek dosya JALE.exe isterseniz JALE_TEK_TIKLA.bat PyInstaller ile uretir
+     (ayrinti: EXE_DERLEME.txt). Hazir EXE ZIP'e konmamistir; Windows'ta derlenir.
+   - Windows ile birlikte acilmasi icin scripts\oto_baslat_ekle.bat dosyasini calistirin.
+
+2. KAYNAKTAN / GELISTIRICI MODU
+   - Python 3.10 veya ustunu kurun ve PATH secenegini acin.
+   - scripts\kurulum.bat dosyasini calistirin. Paketler proje icindeki .venv
+     sanal ortamina kurulur; sistem Python kurulumuna dokunulmaz.
+   - scripts\baslat.bat ile Python kaynak surumunu (konsol penceresiyle) baslatin.
+   - Uygulama acilisinda eksik paketleri izinsiz indirmeye calismaz.
+
+3. BILGISAYAR VE UYGULAMA YONETIMI
+   - HUD icindeki UYGULAMA YONETIMI bolumunden programlari tek tikla acin.
+   - Calisan islemleri arayin, bellek kullanimini ve PID'leri gorun.
+   - Bir uygulamaya normal kapatma istegi gonderin. Uygulama kaydedilmemis
+     veri icin kendi uyarisini gosterebilir. Zorla kapatma ayri acik onay ister.
+   - Not Defteri, Hesap Makinesi, Dosya Gezgini, Chrome, Edge, Gorev Yoneticisi,
+     Paint, PowerShell, Word, Excel, VS Code, Spotify, Discord, Steam, Outlook
+     ve Windows Ayarlari icin hizli baslatma kisayollari vardir.
+   - Uygulama adini veya tam .exe yolunu girerek de baslatabilirsiniz.
+
+4. DOSYA GEZGINI
+   - Suruculer, Masaustu, Belgeler, Indirilenler, Resimler, Videolar ve Muzik
+     kisayollari arasinda gezinin; adres cubuguna tam klasor yolu girebilirsiniz.
+   - Dosya/klasor acma, dosya penceresine normal kapatma istegi gonderme,
+     yeni klasor olusturma, yeniden adlandirma, kopyalama, tasima ve Geri
+     Donusum Kutusu'na gonderme desteklenir.
+   - Tasima ve Geri Donusum Kutusu islemleri acik onay ister. Kalici silme
+     API'si yoktur. Windows ve program kurulum klasorleri tasima/silmeye karsi
+     korunur.
+   - Sesli komut ornekleri:
+       "Chrome ac"
+       "Chrome'u kapat"
+       "dosyayi ac C:\Users\Kullanici\Belgeler\rapor.pdf"
+       "dosyayi kapat C:\Users\Kullanici\Belgeler\rapor.pdf"
+       "indirilenler klasorunu ac"
+       "calisan uygulamalari listele"
+
+5. SISTEM GOSTERGELERI VE TELEMETRI
+   - CPU, RAM ve disk yuzdeleri gercek sistem olcumlerinden okunur.
+   - NVIDIA GPU yuk/sicaklik/bellek verisi nvidia-smi ile okunur.
+   - Intel/AMD kartlar tanimlanabilir; Windows o kart icin yuk/sicaklik sensoru
+     sunmuyorsa JALE "YUK SENSURU YOK" yazar. Sensor bulunmayan deger 0% gibi
+     gosterilmez; "OLCUM YOK" veya "ALGILANAMADI" olarak ayrilir.
+   - Telemetri yaklasik 2 saniyede yenilenir. Pahali GPU tanima sorgusu 15 saniye
+     onbellekte tutulur; gostergelerin her dongude PowerShell acmasi engellenir.
+
+6. YAPAY ZEKA MOTORU
+   - Yerel sohbet ve akilli komut secimi icin Ollama gerekir.
+   - Ollama kurulduktan sonra qwen3:4b modelini indirin (veya config.json'da
+     desteklenen baska bir model secin).
+   - Ollama olmadan dogrudan Windows uygulama/dosya komutlari, HUD ve temel
+     sistem islemleri yine calisabilir; LLM sohbeti icin Ollama acik olmalidir.
+
+7. SESLI ETKILESIM
+   - Cevrimdisi Turkce ses tanima icin Vosk modeli gerekir. Tek dosya derleme
+     betigi modeli indirmeyi dener; indirme basarisizsa metin/online ses modu
+     kullanilabilir.
+   - Mikrofon ve hoparlor izinlerini Windows Gizlilik ayarlarindan kontrol edin.
+   - Internet varsa Edge TTS ve Google STT yedekleri kullanilabilir.
+   - Ses surucusu veya aygit baslatilamazsa durum HUD gunlugunde yazilir.
+
+8. WEB PANELI (AYRI UYGULAMA)
+   - Proje kokunde Node.js 22.12.0+ ve npm gerekir.
+   - Terminalde npm ci, ardindan npm run dev calistirin.
+   - Varsayilan adres http://localhost:8080.
+   - Tarayici paneli ile Windows kontrolu icin once JALE masaustu uygulamasini
+     acin; masaustu koprusu varsayilan olarak http://127.0.0.1:8765 adresindedir.
+
+9. YEREL KOPRU, GUVENLIK VE VERI
+   - Masaustu kontrol servisi yalnizca 127.0.0.1 loopback adresinde dinler.
+   - Tarayici origin'leri config.json icindeki hud.trusted_origins listesinde
+     tam adres olarak tanimli olmalidir. Varsayilan localhost:8080 ve
+     127.0.0.1:8080 adresleridir.
+   - JSON istek govdesi siniri, eylem izin listesi ve kaynak kontrolu uygulanir.
+   - Bilgisayari kapatma, yeniden baslatma veya uyutma islemi EVET/HAYIR
+     onayi ister; 60 saniye icinde onaylanmazsa istek zaman asimina ugrar.
+   - Web paneli gorev/not/hafiza verisini tarayicinin localStorage alaninda
+     tutar. Web Ayarlari bolumunden JSON yedegi alinip geri yuklenebilir.
+   - Windows WebView2 Runtime yoksa yerlesik HUD motoru acilamayabilir; JALE
+     varsayilan tarayicida yerel paneli acmayi dener.
+
+10. SORUN GIDERME
+   - EXE olusturma: JALE_TEK_TIKLA.bat dosyasini Windows uzerinde yonetici
+     olmayan normal kullanici olarak calistirin; ilk derleme internet ister.
+   - Ollama: http://127.0.0.1:11434 adresini kontrol edin; qwen3:4b modelinin
+     yuklu oldugundan emin olun.
+   - HUD: 127.0.0.1:8765 portu baska bir uygulamada kullaniliyorsa config.json
+     icindeki hud.port degerini degistirin.
+   - Mikrofon: Windows Gizlilik > Mikrofon erisimini acin; varsayilan giris
+     aygitini ve ses surucusunu kontrol edin.
+   - Python kaynak modu: scripts\kurulum.bat dosyasini yeniden calistirin.
+   - Tarayici baglantisi: panelin tam origin adresini hud.trusted_origins'a ekleyin.
+
+Not: Bu teslim Linux gelistirme ortaminda hazirlandi. Windows .exe, mikrofon,
+GPU surucusu, Windows Surec Yoneticisi, WebView2, sistem tepsisi ve Ollama
+calisma testi hedef Windows bilgisayarda tamamlanmalidir. Bu nedenle icerikte
+gercek Windows ikilisi yerine Windows'ta tek dosya EXE olusturan betik/spec
+bulunur; hazir JALE.exe oldugu iddia edilmez.
+
+
+SES MOTORU / PYTHON 3.14 NOTU
+JALE, pygame yerine pygame-ce 2.5.8 kullanir. Kod tarafinda modul adi yine "pygame" olarak kalir; pip dagitim adi "pygame-ce"dir. Kurulum betigi bu paketi --only-binary secenegiyle hazir Windows wheel olarak kurar ve kaynak koddan C/MSVC derlemesine girmez. Python 3.14 desteklenen bir secenektir. Eski pygame kurulumu varsa betik once onu kaldirir.

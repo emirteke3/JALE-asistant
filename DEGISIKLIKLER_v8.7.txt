@@ -1,0 +1,22 @@
+JALE Windows Masaüstü v8.7 - Ollama HTTP 400 Kesin Çözümü ve Uyumluluk Koruması
+==============================================================================
+
+1. Ollama HTTP 400 (Bad Request) Kök Neden Düzeltmesi (config.json, core/brain.py, core/ai_hub.py)
+   - Önceki sürümde `config.json` içindeki `keep_alive` alanı sayı `-1` yerine
+     metin `"-1"` olarak tanımlıydı. Ollama sunucusu metin gönderildiğinde zaman
+     birimi (`30m`, `-1m` vb.) beklediği için birimsiz `"-1"` metnini her
+     `/api/generate` ve `/api/chat` çağrısında `HTTP 400 Bad Request` ile reddediyordu.
+   - `config.json` içinde `"keep_alive": -1` sayısal değerine çevrildi.
+   - `core/ai_hub.py` içine `normalize_keep_alive()` koruma fonksiyonu eklendi;
+     eski `config.json` dosyasında `"-1"` kalsa bile otomatik olarak sayı `-1`'e
+     dönüştürülür (`"30m"` gibi birimli değerler korunur).
+
+2. HTTP 400 Otomatik Uyumlu Yeniden Deneme ve Ayrıntılı Hata Okuma (core/brain.py)
+   - Ollama'dan herhangi bir sebeple `HTTP 400` dönerse sunucunun gerçek hata
+     mesajı (`error` alanı) okunur.
+   - İlk denemede `HTTP 400` alınırsa `keep_alive` ve `think` alanları
+     çıkarılarak tek seferlik uyumlu yeniden deneme otomatik olarak yapılır.
+
+3. Regresyon Testleri (tests/test_v87_http400_fix.py)
+   - `config.json` sayısal `keep_alive` doğrulaması, `normalize_keep_alive`
+     birim testleri ve `HTTP 400` otomatik kurtarma testleri eklendi.

@@ -1,0 +1,23 @@
+JALE Windows Masaüstü v8.9 - Anlık Konumlu Sabit Nöbetçi Eczane Paneli
+======================================================================
+
+1. Windows Konum Servisi + Yedekli Nöbetçi Eczane Radarı (core/pharmacy_radar.py)
+   - PC'nin anlık konumunu 3 katmanlı öncelik sırasıyla algılar:
+     1) Windows Konum Servisi (PowerShell GeoCoordinateWatcher, pencere açmadan
+        CREATE_NO_WINDOW ile çalışır; koordinatlar Nominatim ile il/ilçeye çevrilir)
+     2) IP Konumu (Windows konum izni kapalıysa otomatik yedekleme)
+     3) config.json varsayılan konumu (v8_modules.city / v8_modules.district)
+   - Sıfır ek kütüphane gerektirir (yalnızca Python standart kütüphanesi + core.tools).
+   - 30 dakikalık önbellekleme (pharmacy_cache_ttl) ve anlık yenileme desteği.
+
+2. Sol Panel En Altında Her Zaman Görünür Eczane Kartı (ui/hud.html, ui/hud_server.py)
+   - Ana ekranda sol sütundaki mevcut kartların en altına (Sistem & Canlı Analiz,
+     Sabah Panosu ve Ultron Gözü'nün hemen altına) sabit "Nöbetçi Eczaneler" paneli eklendi.
+   - Konum + kaynak etiketi (Windows Konum / IP Konumu / Varsayılan), son güncelleme saati,
+     eczane adı, adres, telefon ve tek tıkla "Yenile" düğmesi yer alır.
+   - HUD sunucusuna `GET /api/v8/pharmacy` ve `GET /api/nobetci-eczane` uç noktaları eklendi.
+
+3. Paketleme ve Testler (JALE.spec, tests/test_v89_pharmacy_panel.py)
+   - `core.pharmacy_radar` PyInstaller `hiddenimports` listesine eklendi.
+   - Konum öncelik sırası, önbellek, HUD API uç noktaları ve arayüz yerleşimi için
+     birim testleri eklendi.

@@ -1,0 +1,19 @@
+JALE Windows Masaüstü v8.1 - Jarvis Mark II HUD & Durdur/Devam Ettir Kontrolleri
+===============================================================================
+
+1. Dinleme Durdur / Devam Ettir Düğmesi
+   - Üst kontrol çubuğunda "Dinlemeyi Durdur / Dinlemeyi Devam Ettir" düğmesi.
+   - /api/action üzerinden "toggle_listening" / "toggle_mic" ile anlık kontrol.
+
+2. Analiz Etme Durdur / Devam Ettir Düğmesi
+   - Üst kontrol çubuğunda "Analizi Durdur / Analizi Devam Ettir" düğmesi.
+   - /api/action üzerinden "toggle_analysis" ile canlı telemetri ve komut analizini duraklatır/devam ettirir.
+
+3. Jarvis Mark II Görsel Tasarımı (ui/hud.html)
+   - jarvis-main/web/src/mark2 görsel diliyle 3 sütunlu koyu taktik HUD (#01060d, #3fb8ff, #5dffb0, #ffb547).
+   - Merkezde Mark II Canvas Çekirdeği: Türkçe pusula, saat/saniye yayı, dönen parçalı halkalar, ses dalgası ve altıgen mercek.
+   - Sabah Panosu, Ultron Gözü Radar, Haber Merkezi, Bekçi Tarayıcı ve Toplantı/Kitaplık panelleri.
+
+4. EXE Derleme Hazırlığı (JALE.spec & scripts/exe_olustur.bat)
+   - Tüm v8.0/v8.1 modülleri JALE.spec içine eklendi.
+   - Windows bilgisayarınızda tek tıkla JALE.exe oluşturmak için scripts\exe_olustur.bat dosyasını çalıştırın.

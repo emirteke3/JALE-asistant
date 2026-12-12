@@ -1,0 +1,37 @@
+JALE Windows Masaüstü v8.3 - Kilitlenme/Yavaşlık Düzeltmeleri + Çoklu Yapay Zeka Merkezi
+=========================================================================================
+
+1. Kök Neden Düzeltmeleri (Geç Cevap Verme, Hiç Cevap Vermeme ve Soket Kararlılığı)
+   - Google STT Sert Zaman Aşımı (core/voice_in.py): SpeechRecognition Google ses
+     tanıma çağrısına `operation_timeout=5.0` ve iş parçacığı zaman aşımı koruması
+     eklendi; ağ takıldığında dinleme kilitlenmeden anında çevrimdışı Vosk yedeğine geçer.
+   - Loopback Proxy Koruması (core/tools.py, core/brain.py, core/ai_hub.py, core/news_center.py):
+     127.0.0.1 / localhost istekleri Windows sistem proxy'sini atlayan `local_urlopen`
+     üzerinden gönderilir.
+   - KV Önbellek Korunumu (core/brain.py): Sistem isteminde her dakika değişen tarih/saat
+     satırı kaldırılarak Ollama KV önbelleğinin her soruda bozulması önlendi.
+   - Akışlı Yanıt + Anında İptal + 10 Dakika Kilidinin Kaldırılması (core/brain.py, jale_main.py):
+     Ollama /api/chat çağrısı `"stream": true` ve `"think": false` ile akışlı çalışır;
+     sıcak modelde 45 sn (parça zaman aşımı 20 sn), soğuk ilk yüklemede en fazla 65 sn
+     sınırı uygulanır. Yeni komut geldiğinde veya HUD'daki "Durdur" düğmesine basıldığında
+     devam eden istek ve sesli okuma anında iptal edilir (barge-in).
+   - Ses Çıkışı Kilitlenme Koruması (core/voice_out.py): Edge-TTS zaman aşımı 25 sn'den
+     8 sn'ye düşürüldü; arka arkaya 2 hatada 2 dk boyunca doğrudan çevrimdışı SAPI5'e
+     geçen devre kesici ve aktif SAPI5 motorunu anında durdurma desteği eklendi.
+   - 413 HTTP Soket Düzeltmesi (ui/hud_server.py): Aşırı büyük POST istekleri 413 ile
+     reddedilmeden önce gövde güvenli biçimde tüketilip (256 KB sınırı) bağlantı temiz
+     kapatılır; TCP RST (ConnectionResetError) hatası önlenir.
+   - Önbellekli İnternet Kontrolü (core/tools.py) ve HUD Telemetri Düzeltmesi (ui/hud.html).
+
+2. Çoklu Yapay Zeka Merkezi ve Araştırma Motoru (core/ai_hub.py)
+   - Yerel Ollama modelleri, yerel OpenAI uyumlu sunucular (LM Studio, Jan AI, LocalAI),
+     kurulu AI CLI araçları (gemini, claude, codex, aider), masaüstü AI uygulamaları ve
+     yapılandırılmış bulut API'leri (Gemini, DeepSeek, OpenAI, Anthropic, OpenRouter, Groq)
+     otomatik taranır.
+   - Soruyu konusuna göre (araştırma, kod, yaratıcı, genel) sınıflandırır; internet
+     bağlıyken araştırma ve kod sorularında uygun çevrimiçi/CLI kaynaklarını, çevrimdışıysa
+     yerel modelleri önceliklendirir ve hata/boş yanıtta otomatik yedek zincirine geçer.
+   - Yeni komutlar: "Yapay zekaları tara", "Hangi yapay zekalar var",
+     "Yapay zekalarla araştır <konu>".
+   - Yeni HUD uç noktaları ve düğmeleri: GET /api/v8/ai-hub, POST /api/v8/ai-hub/scan,
+     POST /api/action {"action":"cancel"}, üst barda "AI Tara" ve "Durdur" düğmeleri.

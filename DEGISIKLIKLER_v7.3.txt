@@ -1,0 +1,33 @@
+JALE v7.3 - DEGISIKLIKLER (denetim ve kullanilabilirlik surumu)
+
+ONEMLI HATA DUZELTMELERI
+- HUD'dan gelen istekler reddediliyordu: WebView2/Chromium, JALE'nin kendi sayfasindan yapilan POST
+  isteklerine de "Origin" basligi ekler; sunucu bunu "guvenilmeyen kaynak" sayip 403 donduruyordu.
+  KONUS dugmesi, yazili komut, mikrofon ac/kapat ve uygulama/dosya yonetimi calismayabilirdi.
+  Artik sunucunun kendi adresi (127.0.0.1/localhost:<port>) guvenilir sayilir; baska port ve siteler
+  hala config.json > hud.trusted_origins listesine baglidir. DNS-rebinding (Host) korumasi aynen duruyor.
+- Pencere, Ollama'yi beklemeden aciliyordu: Ollama kapaliyken acilista 25 saniyeye kadar donma olurdu.
+  Ollama baslatma ve model on yukleme artik arka planda yapilir; HUD'daki model adi otomatik guncellenir.
+- scripts\oto_baslat_ekle.bat yanlis yola (dist\JALE\JALE.exe) bakiyordu; EXE hic bulunamiyor ve
+  sistem Python'una dusuyordu. Artik JALE.exe -> .venv pythonw -> sistem pythonw sirasiyla denenir.
+- Betikler (baslat_debug, ses_testi, mikrofon_testi, kutuphane_duzelt) sistem Python'unu kullaniyordu;
+  paketler .venv icinde oldugu icin "modul bulunamadi" hatasi verirdi. Hepsi .venv'i tercih eder.
+- kutuphane_duzelt.bat eski/yeniden adlandirilmis duckduckgo-search paketini kuruyor, send2trash'i atliyordu.
+- Tum .bat/.vbs/.txt dosyalari CRLF satir sonuna cevrildi (LF'li .bat dosyalarinda cmd "goto :etiket"
+  satirlarinda rastgele "etiket bulunamadi" hatasi verebilir).
+- Vosk modeli indirilemezse kurulum.bat artik tamamen durmaz; JALE modeli ilk acilista arka planda dener.
+
+KULLANILABILIRLIK
+- JALE_BASLAT.bat: EXE yoksa PyInstaller derlemesi zorunlu degil; kurulum + Python ile dogrudan baslar.
+- Onay zaman asimi (60 sn): suresi dolmus bir "bilgisayari kapat" onayi, sonraki ilgisiz komutu yutmuyor.
+- "... pencereyi ac" gibi uzun cumleler artik uygulama baslaticiya gitmiyor, sohbet olarak yapay zekaya
+  iletiliyor (yalnizca kisa uygulama adi veya dosya yolu bu kalibi tetikler).
+- Masaustu/Belgeler/Indirilenler/Resimler/Videolar/Muzik klasorleri Windows'tan gercek konumuyla okunur
+  (OneDrive yonlendirmesi ve tasinmis klasorler dahil). Dosya gezgini favorileri de bunu kullanir.
+- Belgeler ayni ada sahipse uzerine yazilmaz (Rapor.docx, Rapor_2.docx ...); cok uzun basliklar kisaltilir.
+- PDF: Windows yazi tipi bulunamazsa Turkce harfler ASCII'ye cevrilerek yine PDF uretilir (eskiden sessizce .txt olurdu).
+- psutil.cpu_freq / sensors_battery hata verirse sistem analizi cokmuyor.
+- Arama kutuphanesi ddgs paketine gecirildi (duckduckgo-search artik bakimda degil; kod ikisini de dener).
+- PyInstaller spec: python-docx, openpyxl, fpdf2, ddgs ve psutil verileri de pakete alinir.
+- tests/conftest.py eklendi: dogrudan "pytest" komutuyla da calisir.
+- 10 yeni regresyon testi (toplam 68 test).

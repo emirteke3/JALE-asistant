@@ -1,0 +1,3 @@
+# Windows EXE build requirements. Install on the target Windows machine.
+-r requirements.txt
+pyinstaller>=6.22.3,<7

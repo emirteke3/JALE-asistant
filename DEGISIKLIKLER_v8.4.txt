@@ -1,0 +1,30 @@
+JALE Windows Masaüstü v8.4 - Hızlı Model Uyumu ve Gecikme/Zaman Aşımı Optimizasyonu
+====================================================================================
+
+1. Hızlı Yerel Model Varsayılanları (config.json, jale_main.py, ui/hud_server.py, ui/hud.html)
+   - Varsayılan yerel model `qwen3:4b` yerine 4 GB VRAM'e rahatça sığan ve Türkçe
+     yanıtlarda çok daha hızlı çalışan `qwen2.5:3b` olarak güncellendi.
+   - Hızlı yedek model zinciri: `llama3.2:3b`, `gemma2:2b`, `qwen2.5:1.5b`,
+     `llama3.2:1b`, `qwen3:4b`, `mistral`.
+   - VRAM ve ilk token süresini (prefill) düşürmek için:
+     * `num_ctx`: 4096 -> 2048
+     * `num_predict`: 600 -> 320
+     * `temperature`: 0.6 -> 0.5
+     * `keep_alive`: "30m"
+     * `request_timeout`: 45 -> 35 sn, `stream_chunk_timeout`: 20 -> 15 sn
+   - Ön yükleme (`_warm_up`) isteğine de `num_ctx` parametresi eklendi.
+
+2. Akıllı `think` Filtresi ve Otomatik Hızlı Modele Geçiş (core/brain.py, core/ai_hub.py, core/news_center.py)
+   - `think: false` ve `/no_think` eki artık yalnızca düşünme (reasoning) destekli
+     modellerde (`qwen3`, `deepseek-r1`, `qwq`) gönderilir; `qwen2.5:3b`,
+     `llama3.2:3b`, `gemma2:2b` gibi hızlı modellerle tam uyumlu temiz istek atılır.
+   - Birincil model zaman aşımına uğrar veya kurulu değilse (404), JALE otomatik
+     olarak kurulu daha hızlı yerel Ollama modeline geçer ve başarılı olan hızlı
+     modeli aktif model (`active_model`) olarak sabitler (`auto_switch_fast_model`).
+   - Kurulu modeller arasından tercih edilen eşleşmezse en küçük/hızlı model (1B-3B)
+     otomatik olarak ilk sıraya alınır (`model_speed_rank`).
+   - Sohbet geçmişi penceresi 8'den 6 mesaja indirilerek her turdaki bağlam işleme
+     süresi kısaltıldı.
+
+3. Kurulum ve Başlangıç Betikleri (scripts/kurulum.bat, scripts/ollama_hep_acik.bat)
+   - Varsayılan model indirme ve ön yükleme komutları `qwen2.5:3b` ile güncellendi.

@@ -1,0 +1,24 @@
+JALE Windows Masaüstü v8.5 - Zaman Aşımı (Timeout) Kesin Çözümü
+================================================================
+
+1. İlk Token / Soğuk Yükleme Soket Zaman Aşımı Düzeltmesi (core/brain.py, core/ai_hub.py)
+   - Önceki sürümde `stream_chunk_timeout: 15` saniye doğrudan `local_urlopen` soketine
+     verildiği için yoğun disk (%95+) veya model belleğe yüklenirken ilk token 15 saniyeyi
+     geçtiğinde erken "yerel yapay zeka modeli yanıt süresini aştı" hatası oluşuyordu.
+   - İlk token bekleme bütçesi 60 saniyeye çıkarıldı (`request_timeout: 60`,
+     `stream_chunk_timeout: 30`); akış sırasında kısmi yanıt birikmişse zaman aşımında
+     yanıt kaybedilmeden kurtarılır.
+
+2. Otomatik Hafif Kurtarma Yeniden Denemesi (Timeout Recovery Retry)
+   - Birincil model yoğunluk nedeniyle zaman aşımına düşerse ve yedek model yoksa,
+     JALE hata göstermek yerine aynı modele kısa istem ve hafif bağlamla
+     (`num_ctx: 1024`, `num_predict: 160`) otomatik 1 kez kurtarma isteği atar.
+
+3. Modeli Bellekte Sabitleme (config.json)
+   - `keep_alive`: `"30m"` -> `"-1"` olarak güncellendi; model RAM/VRAM'den atılmaz,
+     tekrar diskten yüklenme gecikmesi yaşanmaz.
+   - `num_predict`: `320` -> `256` ile daha hızlı Türkçe sesli yanıt üretimi.
+
+4. Mikrofon / Ses Doğrulama Anlık Rotası (core/brain.py)
+   - "sesimi net duyuyor musun", "sesimi duyuyor musun", "beni duyuyor musun",
+     "sesim geliyor mu", "orada mısın" komutları sıfır gecikmeyle anında yanıtlanır.
