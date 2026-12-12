@@ -1,0 +1,94 @@
+name: JALE Android APK derle
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_dir:
+        description: "Flutter Android proje klasörü (ör. android_app veya JALE/android_app)"
+        required: false
+        default: "android_app"
+      build_mode:
+        description: "Derleme modu"
+        required: false
+        default: "release"
+        type: choice
+        options:
+          - release
+          - debug
+  push:
+    tags: ["v*"]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter SDK kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter proje dizinini belirle
+        id: locate
+        shell: bash
+        run: |
+          CANDIDATE="${{ inputs.app_dir || 'android_app' }}"
+          if [ -f "$CANDIDATE/pubspec.yaml" ]; then
+            echo "dir=$CANDIDATE" >> "$GITHUB_OUTPUT"
+          elif [ -f "JALE/android_app/pubspec.yaml" ]; then
+            echo "dir=JALE/android_app" >> "$GITHUB_OUTPUT"
+          elif [ -f "pubspec.yaml" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::pubspec.yaml bulunamadı ($CANDIDATE, JALE/android_app veya kök dizin)."
+            exit 1
+          fi
+
+      - name: Android iskeletini ve yerel ağ izinlerini hazırla
+        working-directory: ${{ steps.locate.outputs.dir }}
+        shell: bash
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org com.jale.assistant .
+          fi
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            grep -q "android.permission.INTERNET" "$MANIFEST" ||               sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/> <application/' "$MANIFEST"
+            grep -q "usesCleartextTraffic" "$MANIFEST" ||               sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
+          fi
+          flutter pub get
+
+      - name: Flutter testlerini çalıştır
+        working-directory: ${{ steps.locate.outputs.dir }}
+        shell: bash
+        run: |
+          if [ -d "test" ] && [ -n "$(ls -A test)" ]; then
+            flutter test
+          fi
+
+      - name: APK derle
+        working-directory: ${{ steps.locate.outputs.dir }}
+        shell: bash
+        run: |
+          MODE="${{ inputs.build_mode || 'release' }}"
+          if [ "$MODE" = "debug" ]; then
+            flutter build apk --debug
+          else
+            flutter build apk --release
+          fi
+
+      - name: APK dosyasını yayınla (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: JALE-Android-APK
+          path: ${{ steps.locate.outputs.dir }}/build/app/outputs/flutter-apk/app-*.apk
+          if-no-files-found: error
